@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TimeBlock Pro — Planificador de Bloques Horarios</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 min-h-screen selection:bg-indigo-500 selection:text-white">
+
+  <!-- Contenedor principal -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Encabezado superior -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 shrink-0">
+          <!-- Icono Reloj/Calendario SVG -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            TimeBlock <span class="text-indigo-600 dark:text-indigo-400">Studio</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400" id="currentDateLabel">
+            Organiza cada hora con intención
+          </p>
+        </div>
+      </div>
+
+      <!-- Controles globales: Base de cálculo, Tema y Acciones rápidas -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Selector base de cálculo (16h vs 24h) -->
+        <div class="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-900 p-1 border border-slate-300/60 dark:border-slate-800" role="group" aria-label="Base de cálculo de horas">
+          <button
+            type="button"
+            id="base16Btn"
+            onclick="setBaseHours(16)"
+            class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer"
+          >
+            Jornada activa (16h)
+          </button>
+          <button
+            type="button"
+            id="base24Btn"
+            onclick="setBaseHours(24)"
+            class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer"
+          >
+            Día completo (24h)
+          </button>
+        </div>
+
+        <!-- Botón alternar tema claro/oscuro -->
+        <button
+          type="button"
+          id="themeToggleBtn"
+          onclick="toggleTheme()"
+          title="Cambiar tema claro/oscuro"
+          class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          aria-label="Cambiar tema"
+        >
+          <!-- Sol (visible en modo oscuro) -->
+          <svg id="sunIcon" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+          <!-- Luna (visible en modo claro) -->
+          <svg id="moonIcon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Notificación Toast / Banner flotante -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- PANEL SUPERIOR DE MÉTRICAS EN TIEMPO REAL -->
+    <section class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5" aria-label="Métricas de productividad">
+
+      <!-- 4 Tarjetas KPI (Ocupan 7 columnas en desktop) -->
+      <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+        <!-- KPI 1: Horas asignadas -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Asignadas</span>
+            <span class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3">
+            <p id="kpiAssigned" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">0h 00m</p>
+            <p id="kpiAssignedSub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">de 16h objetivo</p>
+          </div>
+        </div>
+
+        <!-- KPI 2: Horas libres restantes -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Libres</span>
+            <span class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3">
+            <p id="kpiFree" class="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400">16h 00m</p>
+            <p id="kpiFreeSub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">disponibles hoy</p>
+          </div>
+        </div>
+
+        <!-- KPI 3: Porcentaje de ocupación -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Ocupación</span>
+            <span class="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3">
+            <p id="kpiOccupancy" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">0%</p>
+            <div class="w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full mt-1.5 overflow-hidden">
+              <div id="kpiOccupancyBar" class="bg-indigo-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI 4: Bloques completados -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Completados</span>
+            <span class="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3">
+            <p id="kpiCompleted" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">0 / 0</p>
+            <p id="kpiCompletedSub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">0% ejecutado</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gráfico Donut + Leyenda dinámica por categoría (Ocupan 5 columnas en desktop) -->
+      <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row items-center gap-5">
+        <!-- SVG Donut Chart dinámico -->
+        <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
+          <svg id="donutSvg" class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+            <!-- Anillo base -->
+            <circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="14" class="text-slate-100 dark:text-slate-800" />
+            <!-- Segmentos dinámicos inyectados por JS -->
+            <g id="donutSegments"></g>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+            <span id="donutCenterPercent" class="text-lg font-extrabold text-slate-900 dark:text-white leading-none">0%</span>
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 mt-1">Asignado</span>
+          </div>
+        </div>
+
+        <!-- Desglose por categoría -->
+        <div class="w-full flex-1 space-y-2" id="categoryBreakdown">
+          <!-- Renderizado dinámico por JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTENIDO PRINCIPAL: FORMULARIO (IZQUIERDA) + TIMELINE (DERECHA) -->
+    <main class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- COLUMNA IZQUIERDA: Creador y Editor de Bloques (4 columnas) -->
+      <div class="lg:col-span-4 lg:sticky lg:top-6 space-y-4">
+        <div class="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="formTitle" class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+              Nuevo bloque horario
+            </h2>
+            <button
+              type="button"
+              id="cancelEditBtn"
+              onclick="resetForm()"
+              class="hidden text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 cursor-pointer"
+            >
+              Cancelar edición
+            </button>
+          </div>
+
+          <form id="blockForm" onsubmit="handleFormSubmit(event)" class="space-y-4">
+            <input type="hidden" id="editBlockId" value="" />
+
+            <!-- Título de la actividad -->
+            <div>
+              <label for="blockTitle" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Actividad o bloque *
+              </label>
+              <input
+                type="text"
+                id="blockTitle"
+                required
+                maxlength="65"
+                placeholder="Ej. Estudio profundo de algoritmos"
+                class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+              />
+            </div>
+
+            <!-- Selector visual de Categoría -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Categoría
+              </label>
+              <div id="categorySelector" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2">
+                <!-- Botones generados por JS -->
+              </div>
+              <input type="hidden" id="blockCategory" value="estudio" />
+            </div>
+
+            <!-- Horario de Inicio y Fin -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="startTime" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Hora inicio *
+                </label>
+                <input
+                  type="time"
+                  id="startTime"
+                  required
+                  value="09:00"
+                  onchange="validateLiveOverlap()"
+                  class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                />
+              </div>
+              <div>
+                <label for="endTime" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Hora fin *
+                </label>
+                <input
+                  type="time"
+                  id="endTime"
+                  required
+                  value="10:30"
+                  onchange="validateLiveOverlap()"
+                  class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                />
+              </div>
+            </div>
+
+            <!-- Botones de duración rápida -->
+            <div>
+              <span class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">
+                Duración rápida desde hora de inicio:
+              </span>
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" onclick="applyQuickDuration(30)" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-950/60 dark:text-slate-300 dark:hover:text-indigo-400 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                  +30m
+                </button>
+                <button type="button" onclick="applyQuickDuration(60)" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-950/60 dark:text-slate-300 dark:hover:text-indigo-400 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                  +1h
+                </button>
+                <button type="button" onclick="applyQuickDuration(90)" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-950/60 dark:text-slate-300 dark:hover:text-indigo-400 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                  +1.5h
+                </button>
+                <button type="button" onclick="applyQuickDuration(120)" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-950/60 dark:text-slate-300 dark:hover:text-indigo-400 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                  +2h
+                </button>
+              </div>
+            </div>
+
+            <!-- Alerta de solapamiento o error horario en tiempo real -->
+            <div id="overlapAlert" class="hidden rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 text-xs text-rose-600 dark:text-rose-400 flex items-start gap-2.5">
+              <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+              </svg>
+              <span id="overlapAlertText">Conflicto de horario detectado.</span>
+            </div>
+
+            <!-- Notas opcionales -->
+            <div>
+              <label for="blockNotes" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Notas u objetivo específico <span class="font-normal text-slate-400">(opcional)</span>
+              </label>
+              <textarea
+                id="blockNotes"
+                rows="2"
+                maxlength="160"
+                placeholder="Ej. Completar ejercicios 1 al 5 sin distracciones..."
+                class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition resize-none"
+              ></textarea>
+            </div>
+
+            <!-- Botón de envío -->
+            <button
+              type="submit"
+              id="submitBlockBtn"
+              class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              <span id="submitBtnText">Agregar bloque al horario</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Utilidades de gestión rápida -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onclick="restoreSampleData()"
+            class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            Restaurar ejemplo
+          </button>
+          <button
+            type="button"
+            id="clearAllBtn"
+            onclick="requestClearAll()"
+            class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-900/50 transition flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+            </svg>
+            <span id="clearAllLabel">Vaciar horario</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA: Línea de Tiempo Visual Interactiva (8 columnas) -->
+      <div class="lg:col-span-8">
+        <div class="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                Línea de tiempo del día
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Haz clic en el círculo para completar un bloque o usa los huecos libres para optimizar tu jornada.
+              </p>
+            </div>
+            <!-- Filtro rápido de categoría en timeline -->
+            <div class="flex items-center gap-2">
+              <label for="filterCategory" class="sr-only">Filtrar por categoría</label>
+              <select
+                id="filterCategory"
+                onchange="renderApp()"
+                class="rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+              >
+                <option value="all">Todas las categorías</option>
+                <option value="estudio">Estudio</option>
+                <option value="entrenamiento">Entrenamiento</option>
+                <option value="proyectos">Proyectos</option>
+                <option value="descanso">Descanso y Comidas</option>
+                <option value="personal">Personal / Rutina</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Contenedor dinámico del Timeline -->
+          <div id="timelineContainer" class="space-y-3">
+            <!-- Bloques y huecos libres generados por JS -->
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN DE CATEGORÍAS Y ESTADO INICIAL
+    // =========================================================================
+    const CATEGORIES = {
+      estudio: {
+        id: 'estudio',
+        name: 'Estudio',
+        hex: '#3b82f6', // Blue-500
+        badgeBg: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
+        dotBg: 'bg-blue-500',
+        borderLeft: 'border-l-blue-500',
+      },
+      entrenamiento: {
+        id: 'entrenamiento',
+        name: 'Entrenamiento',
+        hex: '#10b981', // Emerald-500
+        badgeBg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+        dotBg: 'bg-emerald-500',
+        borderLeft: 'border-l-emerald-500',
+      },
+      proyectos: {
+        id: 'proyectos',
+        name: 'Proyectos',
+        hex: '#8b5cf6', // Violet-500
+        badgeBg: 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20',
+        dotBg: 'bg-violet-500',
+        borderLeft: 'border-l-violet-500',
+      },
+      descanso: {
+        id: 'descanso',
+        name: 'Descanso y Comidas',
+        hex: '#f59e0b', // Amber-500
+        badgeBg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+        dotBg: 'bg-amber-500',
+        borderLeft: 'border-l-amber-500',
+      },
+      personal: {
+        id: 'personal',
+        name: 'Personal / Rutina',
+        hex: '#06b6d4', // Cyan-500
+        badgeBg: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20',
+        dotBg: 'bg-cyan-500',
+        borderLeft: 'border-l-cyan-500',
+      },
+    };
+
+    const STORAGE_KEY_BLOCKS = 'timeblock_studio_blocks_v1';
+    const STORAGE_KEY_BASE = 'timeblock_studio_base_hours_v1';
+    const STORAGE_KEY_THEME = 'timeblock_studio_theme_v1';
+
+    // Bloques precargados de ejemplo
+    const DEFAULT_BLOCKS = [
+      {
+        id: 'blk-1',
+        title: 'Rutina matutina y desayuno nutritivo',
+        category: 'personal',
+        start: '07:00',
+        end: '08:00',
+        notes: 'Hidratación, lectura ligera de 15 min y planificación del día.',
+        completed: true,
+      },
+      {
+        id: 'blk-2',
+        title: 'Estudio profundo: Arquitectura y Algoritmos',
+        category: 'estudio',
+        start: '08:30',
+        end: '10:30',
+        notes: 'Bloque sin notificaciones (modo avión). Resolver 3 problemas prácticos.',
+        completed: true,
+      },
+      {
+        id: 'blk-3',
+        title: 'Desarrollo de Proyecto Web Principal',
+        category: 'proyectos',
+        start: '11:00',
+        end: '13:00',
+        notes: 'Implementar interfaz responsiva y pruebas de rendimiento.',
+        completed: false,
+      },
+      {
+        id: 'blk-4',
+        title: 'Almuerzo y descanso desconectado',
+        category: 'descanso',
+        start: '13:00',
+        end: '14:15',
+        notes: 'Comer lejos de pantallas y caminar 15 minutos al aire libre.',
+        completed: false,
+      },
+      {
+        id: 'blk-5',
+        title: 'Entrenamiento de fuerza y movilidad',
+        category: 'entrenamiento',
+        start: '17:30',
+        end: '19:00',
+        notes: 'Sesión de tren superior + 15 min de estiramientos.',
+        completed: false,
+      },
+    ];
+
+    // Estado global
+    let blocks = [];
+    let baseHours = 16; // 16h (Jornada activa) o 24h (Día completo)
+    let clearConfirmTimeout = null;
+    let isClearArmed = false;
+
+    // =========================================================================
+    // UTILIDADES DE TIEMPO Y FORMATO
+    // =========================================================================
+    function timeToMinutes(timeStr) {
+      if (!timeStr || !timeStr.includes(':')) return 0;
+      const [h, m] = timeStr.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(totalMins) {
+      const clamped = Math.max(0, Math.min(23 * 60 + 59, totalMins));
+      const h = Math.floor(clamped / 60);
+      const m = clamped % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatDuration(mins) {
+      if (mins <= 0) return '0m';
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h === 0) return `${m}m`;
+      if (m === 0) return `${h}h`;
+      return `${h}h ${m}m`;
+    }
+
+    function formatHoursCard(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${h}h ${String(m).padStart(2, '0')}m`;
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN Y PERSISTENCIA
+    // =========================================================================
+    function init() {
+      // Fecha actual en español
+      try {
+        const now = new Date();
+        const formatter = new Intl.DateTimeFormat('es-ES', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        });
+        const formatted = formatter.format(now);
+        document.getElementById('currentDateLabel').textContent =
+          formatted.charAt(0).toUpperCase() + formatted.slice(1);
+      } catch (e) {
+        // Fallback silencioso
+      }
+
+      // Cargar tema
+      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
+      if (savedTheme === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+
+      // Cargar base de horas
+      const savedBase = localStorage.getItem(STORAGE_KEY_BASE);
+      if (savedBase === '24' || savedBase === '16') {
+        baseHours = Number(savedBase);
+      }
+
+      // Cargar bloques o precargar ejemplos la primera vez
+      try {
+        const rawBlocks = localStorage.getItem(STORAGE_KEY_BLOCKS);
+        if (rawBlocks !== null) {
+          blocks = JSON.parse(rawBlocks);
+        } else {
+          blocks = JSON.parse(JSON.stringify(DEFAULT_BLOCKS));
+          saveBlocks();
+        }
+      } catch (err) {
+        blocks = JSON.parse(JSON.stringify(DEFAULT_BLOCKS));
+      }
+
+      renderCategorySelector();
+      updateBaseButtonsUI();
+      renderApp();
+    }
+
+    function saveBlocks() {
+      try {
+        localStorage.setItem(STORAGE_KEY_BLOCKS, JSON.stringify(blocks));
+      } catch (e) {
+        console.error('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    // =========================================================================
+    // TEMA Y BASE DE CÁLCULO
+    // =========================================================================
+    function toggleTheme() {
+      const htmlEl = document.documentElement;
+      const isDark = htmlEl.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
+    }
+
+    function setBaseHours(hours) {
+      baseHours = hours;
+      localStorage.setItem(STORAGE_KEY_BASE, String(hours));
+      updateBaseButtonsUI();
+      renderMetrics();
+    }
+
+    function updateBaseButtonsUI() {
+      const btn16 = document.getElementById('base16Btn');
+      const btn24 = document.getElementById('base24Btn');
+      const activeClasses = ['bg-white', 'dark:bg-slate-800', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-sm'];
+      const inactiveClasses = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-200'];
+
+      if (baseHours === 16) {
+        btn16.classList.add(...activeClasses);
+        btn16.classList.remove(...inactiveClasses);
+        btn24.classList.remove(...activeClasses);
+        btn24.classList.add(...inactiveClasses);
+      } else {
+        btn24.classList.add(...activeClasses);
+        btn24.classList.remove(...inactiveClasses);
+        btn16.classList.remove(...activeClasses);
+        btn16.classList.add(...inactiveClasses);
+      }
+    }
+
+    // =========================================================================
+    // SELECTOR VISUAL DE CATEGORÍAS EN EL FORMULARIO
+    // =========================================================================
+    function renderCategorySelector() {
+      const container = document.getElementById('categorySelector');
+      const selectedCat = document.getElementById('blockCategory').value;
+      container.innerHTML = '';
+
+      Object.values(CATEGORIES).forEach((cat) => {
+        const isSelected = cat.id === selectedCat;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectCategory(cat.id);
+        btn.className = `flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all text-left cursor-pointer ${
+          isSelected
+            ? 'border-indigo-500 bg-indigo-500/10 text-slate-900 dark:text-white ring-1 ring-indigo-500'
+            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
+        }`;
+        btn.innerHTML = `
+          <span class="w-2.5 h-2.5 rounded-full shrink-0 ${cat.dotBg}"></span>
+          <span class="truncate">${cat.name}</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function selectCategory(catId) {
+      document.getElementById('blockCategory').value = catId;
+      renderCategorySelector();
+    }
+
+    // =========================================================================
+    // DURACIÓN RÁPIDA Y DETECCIÓN DE SOLAPAMIENTOS
+    // =========================================================================
+    function applyQuickDuration(minutesToAdd) {
+      const startInput = document.getElementById('startTime');
+      const endInput = document.getElementById('endTime');
+      if (!startInput.value) {
+        startInput.value = '09:00';
+      }
+      const startMins = timeToMinutes(startInput.value);
+      const endMins = Math.min(23 * 60 + 59, startMins + minutesToAdd);
+      endInput.value = minutesToTime(endMins);
+      validateLiveOverlap();
+    }
+
+    function findOverlappingBlock(startStr, endStr, ignoreId = null) {
+      const newStart = timeToMinutes(startStr);
+      const newEnd = timeToMinutes(endStr);
+
+      if (newEnd <= newStart) {
+        return { error: 'La hora de fin debe ser posterior a la hora de inicio.' };
+      }
+
+      for (const blk of blocks) {
+        if (ignoreId && blk.id === ignoreId) continue;
+        const bStart = timeToMinutes(blk.start);
+        const bEnd = timeToMinutes(blk.end);
+        // Hay solapamiento estricto si [newStart, newEnd) intersecta [bStart, bEnd)
+        if (newStart < bEnd && newEnd > bStart) {
+          return {
+            conflictBlock: blk,
+            error: `Se solapa con "${blk.title}" (${blk.start} - ${blk.end}). Ajusta el horario antes de guardar.`,
+          };
+        }
+      }
+      return null;
+    }
+
+    function validateLiveOverlap() {
+      const startStr = document.getElementById('startTime').value;
+      const endStr = document.getElementById('endTime').value;
+      const editId = document.getElementById('editBlockId').value || null;
+      const alertBox = document.getElementById('overlapAlert');
+      const alertText = document.getElementById('overlapAlertText');
+      const submitBtn = document.getElementById('submitBlockBtn');
+
+      if (!startStr || !endStr) {
+        alertBox.classList.add('hidden');
+        submitBtn.disabled = false;
+        return null;
+      }
+
+      const issue = findOverlappingBlock(startStr, endStr, editId);
+      if (issue) {
+        alertText.textContent = issue.error;
+        alertBox.classList.remove('hidden');
+        submitBtn.classList.add('opacity-60');
+        return issue;
+      } else {
+        alertBox.classList.add('hidden');
+        submitBtn.classList.remove('opacity-60');
+        return null;
+      }
+    }
+
+    // =========================================================================
+    // CREAR, EDITAR, COMPLETAR Y ELIMINAR BLOQUES
+    // =========================================================================
+    function handleFormSubmit(event) {
+      event.preventDefault();
+
+      const editId = document.getElementById('editBlockId').value;
+      const title = document.getElementById('blockTitle').value.trim();
+      const category = document.getElementById('blockCategory').value;
+      const start = document.getElementById('startTime').value;
+      const end = document.getElementById('endTime').value;
+      const notes = document.getElementById('blockNotes').value.trim();
+
+      if (!title || !start || !end) return;
+
+      const issue = validateLiveOverlap();
+      if (issue) {
+        showToast(issue.error, 'error');
+        return;
+      }
+
+      if (editId) {
+        // Actualizar bloque existente
+        const idx = blocks.findIndex((b) => b.id === editId);
+        if (idx !== -1) {
+          blocks[idx] = {
+            ...blocks[idx],
+            title,
+            category,
+            start,
+            end,
+            notes,
+          };
+          showToast('Bloque actualizado correctamente', 'success');
+        }
+      } else {
+        // Crear nuevo bloque
+        const newBlock = {
+          id: 'blk-' + Date.now(),
+          title,
+          category,
+          start,
+          end,
+          notes,
+          completed: false,
+        };
+        blocks.push(newBlock);
+        showToast('Bloque añadido a tu línea de tiempo', 'success');
+      }
+
+      saveBlocks();
+      resetForm();
+      renderApp();
+    }
+
+    function startEditBlock(id) {
+      const blk = blocks.find((b) => b.id === id);
+      if (!blk) return;
+
+      document.getElementById('editBlockId').value = blk.id;
+      document.getElementById('blockTitle').value = blk.title;
+      document.getElementById('blockCategory').value = blk.category;
+      document.getElementById('startTime').value = blk.start;
+      document.getElementById('endTime').value = blk.end;
+      document.getElementById('blockNotes').value = blk.notes || '';
+
+      document.getElementById('formTitle').innerHTML = `
+        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+        Editando bloque
+      `;
+      document.getElementById('submitBtnText').textContent = 'Guardar cambios';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+
+      renderCategorySelector();
+      validateLiveOverlap();
+
+      // Desplazar suavemente hacia el formulario en pantallas pequeñas
+      document.getElementById('blockForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      document.getElementById('blockTitle').focus();
+    }
+
+    function resetForm() {
+      document.getElementById('editBlockId').value = '';
+      document.getElementById('blockTitle').value = '';
+      document.getElementById('blockNotes').value = '';
+      document.getElementById('formTitle').innerHTML = `
+        <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+        Nuevo bloque horario
+      `;
+      document.getElementById('submitBtnText').textContent = 'Agregar bloque al horario';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      document.getElementById('overlapAlert').classList.add('hidden');
+      document.getElementById('submitBlockBtn').classList.remove('opacity-60');
+
+      // Sugerir automáticamente el horario siguiente al último bloque si existe
+      const sorted = getSortedBlocks();
+      if (sorted.length > 0) {
+        const lastEnd = sorted[sorted.length - 1].end;
+        const lastEndMins = timeToMinutes(lastEnd);
+        if (lastEndMins < 22 * 60) {
+          document.getElementById('startTime').value = lastEnd;
+          document.getElementById('endTime').value = minutesToTime(lastEndMins + 60);
+        }
+      }
+    }
+
+    function fillFreeGap(gapStart, gapEnd) {
+      resetForm();
+      document.getElementById('startTime').value = gapStart;
+      document.getElementById('endTime').value = gapEnd;
+      validateLiveOverlap();
+      document.getElementById('blockForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('blockTitle').focus();
+      showToast(`Horario ${gapStart} - ${gapEnd} listo para asignar`, 'info');
+    }
+
+    function toggleBlockComplete(id) {
+      const blk = blocks.find((b) => b.id === id);
+      if (!blk) return;
+      blk.completed = !blk.completed;
+      saveBlocks();
+      renderApp();
+    }
+
+    function deleteBlock(id) {
+      const editingId = document.getElementById('editBlockId').value;
+      if (editingId === id) {
+        resetForm();
+      }
+      blocks = blocks.filter((b) => b.id !== id);
+      saveBlocks();
+      renderApp();
+      showToast('Bloque eliminado', 'info');
+    }
+
+    function requestClearAll() {
+      const label = document.getElementById('clearAllLabel');
+      if (!isClearArmed) {
+        isClearArmed = true;
+        label.textContent = '¿Confirmar vaciado?';
+        clearConfirmTimeout = setTimeout(() => {
+          isClearArmed = false;
+          label.textContent = 'Vaciar horario';
+        }, 3500);
+      } else {
+        clearTimeout(clearConfirmTimeout);
+        isClearArmed = false;
+        label.textContent = 'Vaciar horario';
+        blocks = [];
+        saveBlocks();
+        resetForm();
+        renderApp();
+        showToast('Horario vaciado por completo', 'info');
+      }
+    }
+
+    function restoreSampleData() {
+      blocks = JSON.parse(JSON.stringify(DEFAULT_BLOCKS));
+      saveBlocks();
+      resetForm();
+      renderApp();
+      showToast('Horario de ejemplo restaurado', 'success');
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE MÉTRICAS Y GRÁFICO DONUT
+    // =========================================================================
+    function renderMetrics() {
+      const totalTargetMins = baseHours * 60;
+      let totalAssignedMins = 0;
+      let completedCount = 0;
+
+      // Acumulador de minutos por categoría
+      const catMins = {
+        estudio: 0,
+        entrenamiento: 0,
+        proyectos: 0,
+        descanso: 0,
+        personal: 0,
+      };
+
+      blocks.forEach((b) => {
+        const dur = Math.max(0, timeToMinutes(b.end) - timeToMinutes(b.start));
+        totalAssignedMins += dur;
+        if (b.completed) completedCount++;
+        if (catMins[b.category] !== undefined) {
+          catMins[b.category] += dur;
+        }
+      });
+
+      const freeMins = Math.max(0, totalTargetMins - totalAssignedMins);
+      const rawOccupancyPct = totalTargetMins > 0 ? Math.round((totalAssignedMins / totalTargetMins) * 100) : 0;
+      const clampedBarPct = Math.min(100, rawOccupancyPct);
+      const completedPct = blocks.length > 0 ? Math.round((completedCount / blocks.length) * 100) : 0;
+
+      // Actualizar KPIs
+      document.getElementById('kpiAssigned').textContent = formatHoursCard(totalAssignedMins);
+      document.getElementById('kpiAssignedSub').textContent = `de ${baseHours}h objetivo`;
+      document.getElementById('kpiFree').textContent = formatHoursCard(freeMins);
+      document.getElementById('kpiFreeSub').textContent =
+        totalAssignedMins > totalTargetMins ? 'objetivo superado' : 'disponibles hoy';
+
+      document.getElementById('kpiOccupancy').textContent = `${rawOccupancyPct}%`;
+      document.getElementById('kpiOccupancyBar').style.width = `${clampedBarPct}%`;
+
+      document.getElementById('kpiCompleted').textContent = `${completedCount} / ${blocks.length}`;
+      document.getElementById('kpiCompletedSub').textContent = `${completedPct}% ejecutado`;
+      document.getElementById('donutCenterPercent').textContent = `${rawOccupancyPct}%`;
+
+      // Renderizar Donut Chart SVG (r = 46 => circunferencia = 2 * PI * 46 ≈ 289.026)
+      const radius = 46;
+      const circumference = 2 * Math.PI * radius;
+      const segmentsGroup = document.getElementById('donutSegments');
+      segmentsGroup.innerHTML = '';
+
+      // Denominador: el mayor entre totalTargetMins y totalAssignedMins para que no desborde el anillo
+      const chartDenominator = Math.max(totalTargetMins, totalAssignedMins, 1);
+      let cumulativeLength = 0;
+
+      Object.values(CATEGORIES).forEach((cat) => {
+        const mins = catMins[cat.id] || 0;
+        if (mins <= 0) return;
+
+        const segmentLength = (mins / chartDenominator) * circumference;
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', '60');
+        circle.setAttribute('cy', '60');
+        circle.setAttribute('r', String(radius));
+        circle.setAttribute('fill', 'none');
+        circle.setAttribute('stroke', cat.hex);
+        circle.setAttribute('stroke-width', '14');
+        circle.setAttribute('stroke-dasharray', `${segmentLength} ${circumference}`);
+        circle.setAttribute('stroke-dashoffset', String(-cumulativeLength));
+        circle.setAttribute('class', 'transition-all duration-500');
+        segmentsGroup.appendChild(circle);
+
+        cumulativeLength += segmentLength;
+      });
+
+      // Renderizar desglose lateral por categoría
+      const breakdownEl = document.getElementById('categoryBreakdown');
+      breakdownEl.innerHTML = '';
+
+      Object.values(CATEGORIES).forEach((cat) => {
+        const mins = catMins[cat.id] || 0;
+        const pctOfAssigned = totalAssignedMins > 0 ? Math.round((mins / totalAssignedMins) * 100) : 0;
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between text-xs gap-2';
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${cat.dotBg}"></span>
+            <span class="font-medium text-slate-700 dark:text-slate-300 truncate">${cat.name}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-semibold text-slate-900 dark:text-white">${formatDuration(mins)}</span>
+            <span class="text-[11px] text-slate-400 w-9 text-right">(${pctOfAssigned}%)</span>
+          </div>
+        `;
+        breakdownEl.appendChild(row);
+      });
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE LA LÍNEA DE TIEMPO Y DETECCIÓN DE HUECOS LIBRES
+    // =========================================================================
+    function getSortedBlocks() {
+      return [...blocks].sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+    }
+
+    function renderTimeline() {
+      const container = document.getElementById('timelineContainer');
+      const filterCat = document.getElementById('filterCategory').value;
+      const sorted = getSortedBlocks();
+
+      container.innerHTML = '';
+
+      // Estado vacío
+      if (sorted.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 p-10 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 mx-auto flex items-center justify-center mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Tu línea de tiempo está despejada</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+              Crea tu primer bloque horario en el panel izquierdo o restaura el horario de ejemplo para comenzar.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      // Filtrado si el usuario eligió una categoría específica
+      const visibleBlocks =
+        filterCat === 'all' ? sorted : sorted.filter((b) => b.category === filterCat);
+
+      if (visibleBlocks.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center">
+            <p class="text-sm font-medium text-slate-600 dark:text-slate-300">
+              No hay bloques registrados en la categoría "${CATEGORIES[filterCat]?.name || filterCat}".
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      visibleBlocks.forEach((blk, index) => {
+        const cat = CATEGORIES[blk.category] || CATEGORIES.estudio;
+        const startMins = timeToMinutes(blk.start);
+        const endMins = timeToMinutes(blk.end);
+        const durationMins = Math.max(0, endMins - startMins);
+
+        // Tarjeta del Bloque Horario
+        const card = document.createElement('div');
+        card.className = `group relative rounded-2xl border border-slate-200/90 dark:border-slate-800 border-l-4 ${cat.borderLeft} bg-slate-50/70 dark:bg-slate-950/60 hover:bg-white dark:hover:bg-slate-900 p-4 transition-all shadow-xs ${
+          blk.completed ? 'opacity-70' : ''
+        }`;
+
+        card.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <!-- Izquierda: Checkbox + Rango horario + Info -->
+            <div class="flex items-start gap-3.5 min-w-0">
+              <!-- Checkbox custom -->
+              <button
+                type="button"
+                onclick="toggleBlockComplete('${blk.id}')"
+                title="${blk.completed ? 'Marcar como pendiente' : 'Marcar como completado'}"
+                aria-label="Completar bloque"
+                class="mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                  blk.completed
+                    ? 'bg-emerald-500 border-emerald-500 text-white'
+                    : 'border-slate-300 dark:border-slate-600 hover:border-indigo-500 dark:hover:border-indigo-400'
+                }"
+              >
+                ${
+                  blk.completed
+                    ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>'
+                    : ''
+                }
+              </button>
+
+              <div class="min-w-0 flex-1">
+                <!-- Fila superior: Hora, duración y badge -->
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="inline-flex items-center gap-1 text-xs font-bold tracking-tight text-slate-800 dark:text-slate-200 bg-slate-200/70 dark:bg-slate-800 px-2.5 py-0.5 rounded-lg">
+                    ${blk.start} – ${blk.end}
+                  </span>
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    (${formatDuration(durationMins)})
+                  </span>
+                  <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${cat.badgeBg}">
+                    ${cat.name}
+                  </span>
+                </div>
+
+                <!-- Título del bloque -->
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug ${
+                  blk.completed ? 'line-through text-slate-500 dark:text-slate-400' : ''
+                }">
+                  ${escapeHtml(blk.title)}
+                </h3>
+
+                <!-- Notas opcionales -->
+                ${
+                  blk.notes
+                    ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">${escapeHtml(blk.notes)}</p>`
+                    : ''
+                }
+              </div>
+            </div>
+
+            <!-- Derecha: Acciones Editar y Eliminar -->
+            <div class="flex items-center justify-end gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/60 dark:border-slate-800/80">
+              <button
+                type="button"
+                onclick="startEditBlock('${blk.id}')"
+                title="Editar bloque"
+                class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-800 transition flex items-center gap-1 cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
+                </svg>
+                <span>Editar</span>
+              </button>
+              <button
+                type="button"
+                onclick="deleteBlock('${blk.id}')"
+                title="Eliminar bloque"
+                class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer"
+                aria-label="Eliminar bloque"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+
+        container.appendChild(card);
+
+        // DETECCIÓN AUTOMÁTICA DE HUECOS LIBRES ENTRE BLOQUES CONSECUTIVOS
+        if (filterCat === 'all' && index < visibleBlocks.length - 1) {
+          const nextBlk = visibleBlocks[index + 1];
+          const nextStartMins = timeToMinutes(nextBlk.start);
+          const gapMins = nextStartMins - endMins;
+
+          if (gapMins >= 10) {
+            const gapCard = document.createElement('div');
+            gapCard.className =
+              'mx-2 sm:mx-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700/80 bg-slate-100/50 dark:bg-slate-900/40 px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition hover:border-indigo-400 dark:hover:border-indigo-500/60';
+
+            gapCard.innerHTML = `
+              <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span class="w-2 h-2 rounded-full bg-emerald-400/80"></span>
+                <span>
+                  Hueco libre: <strong class="text-slate-700 dark:text-slate-200">${blk.end} - ${nextBlk.start}</strong>
+                  <span class="text-emerald-600 dark:text-emerald-400 font-semibold">(${formatDuration(gapMins)})</span>
+                </span>
+              </div>
+              <button
+                type="button"
+                onclick="fillFreeGap('${blk.end}', '${nextBlk.start}')"
+                class="self-start sm:self-auto inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 transition cursor-pointer"
+              >
+                <span>+ Llenar hueco</span>
+              </button>
+            `;
+            container.appendChild(gapCard);
+          }
+        }
+      });
+    }
+
+    function renderApp() {
+      renderMetrics();
+      renderTimeline();
+    }
+
+    // =========================================================================
+    // HELPERS UI (SEGURIDAD HTML Y TOASTS)
+    // =========================================================================
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700',
+      };
+
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-semibold flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 ${
+        colors[type] || colors.info
+      }`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // Iniciar aplicación al cargar
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
