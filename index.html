@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TimeBlock Pro — Planificador de Bloques Horarios</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23ffffff' stroke-width='4.5'/%3E%3Cpath d='M32 21v12l8 5' fill='none' stroke='%2334d399' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.json" />
+    <meta name="theme-color" content="#09090b" />
+    <link rel="apple-touch-icon" href="./icon-512.png" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter -->
@@ -1201,5 +1204,44 @@
     // Iniciar aplicación al cargar
     window.addEventListener('DOMContentLoaded', init);
   </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  function descargarIconoPNG() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#4f46e5';
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 36;
+    ctx.beginPath();
+    ctx.arc(256, 256, 144, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 36;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(256, 168);
+    ctx.lineTo(256, 264);
+    ctx.lineTo(320, 304);
+    ctx.stroke();
+    const a = document.createElement('a');
+    a.download = 'icon-512.png';
+    a.href = c.toDataURL('image/png');
+    a.click();
+  }
+</script>
+<div style="text-align:center;padding:12px 0 24px;">
+  <button onclick="descargarIconoPNG()" style="background:#18181b;color:#a1a1aa;border:1px solid #27272a;padding:6px 14px;border-radius:8px;font-size:12px;cursor:pointer;">
+    Descargar icon-512.png para PWA
+  </button>
+</div>
 </body>
 </html>
